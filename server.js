@@ -5,7 +5,7 @@ import "./config/firebase.js";
 import { getFirebaseProjectId } from "./config/firebase.js";
 import { getAllowedOrigins } from "./config/cors.js";
 import { isResendConfigured } from "./services/email.service.js";
-import app from "./App.js";
+import app from "./app.js";
 import connectDB from "./config/db.js";
 
 const PORT = Number(process.env.PORT) || 5001;
