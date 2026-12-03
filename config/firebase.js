@@ -30,27 +30,13 @@ const parseServiceAccount = (value, source) => {
 };
 
 const loadServiceAccount = () => {
-  // Production secrets may be provided as raw JSON or base64-encoded JSON.
+  // Production secret: raw Firebase service-account JSON.
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     console.log("🔑 Firebase: loading credentials from FIREBASE_SERVICE_ACCOUNT");
     return parseServiceAccount(
       process.env.FIREBASE_SERVICE_ACCOUNT,
       "FIREBASE_SERVICE_ACCOUNT"
     );
-  }
-
-  if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
-    console.log("🔑 Firebase: loading credentials from FIREBASE_SERVICE_ACCOUNT_BASE64");
-    try {
-      const decoded = Buffer.from(
-        process.env.FIREBASE_SERVICE_ACCOUNT_BASE64.trim(),
-        "base64"
-      ).toString("utf8");
-      return parseServiceAccount(decoded, "FIREBASE_SERVICE_ACCOUNT_BASE64");
-    } catch (error) {
-      if (error.message.startsWith("FIREBASE_SERVICE_ACCOUNT_BASE64")) throw error;
-      throw new Error("FIREBASE_SERVICE_ACCOUNT_BASE64 must be valid base64-encoded JSON.");
-    }
   }
 
   // Local development fallback: read ./config/firebase-service-account.json.
@@ -69,7 +55,7 @@ const loadServiceAccount = () => {
   }
 
   throw new Error(
-    "Missing Firebase credentials. Set FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_BASE64 in production, or place ./config/firebase-service-account.json for local development."
+    "Missing Firebase credentials. Set FIREBASE_SERVICE_ACCOUNT in production, or place ./config/firebase-service-account.json for local development."
   );
 };
 
