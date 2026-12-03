@@ -8,3 +8,4 @@ node_modules
 *-firebase-adminsdk-*.json
 config/firebase-service-account.json
 *firebase-adminsdk*.json
+/firebase-base64.txt

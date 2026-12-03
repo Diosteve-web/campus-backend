@@ -55,7 +55,7 @@ const loadServiceAccount = () => {
   }
 
   throw new Error(
-    "Missing Firebase credentials. Set FIREBASE_SERVICE_ACCOUNT in production, or place ./config/firebase-service-account.json for local development."
+    "Missing Firebase credentials. In Render, set FIREBASE_SERVICE_ACCOUNT to the raw service-account JSON. Locally, place the credential file at ./config/firebase-service-account.json or set FIREBASE_SERVICE_ACCOUNT_PATH."
   );
 };
 
