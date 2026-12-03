@@ -7,23 +7,53 @@ import path from "path";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, "..");
 
-const loadServiceAccount = () => {
-  // 1. Production (Render): Base64-encoded service-account JSON from env
-  if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
-    console.log("🔑 Firebase: loading credentials from FIREBASE_SERVICE_ACCOUNT_BASE64");
-    const decoded = Buffer.from(
-      process.env.FIREBASE_SERVICE_ACCOUNT_BASE64.trim(),
-      "base64"
-    ).toString("utf8");
-    const parsed = JSON.parse(decoded);
-
-    if (!parsed?.project_id || !parsed?.private_key || !parsed?.client_email) {
-      throw new Error("Decoded FIREBASE_SERVICE_ACCOUNT_BASE64 is missing required fields.");
-    }
-    return parsed;
+const validateServiceAccount = (serviceAccount, source) => {
+  if (
+    !serviceAccount?.project_id ||
+    !serviceAccount?.private_key ||
+    !serviceAccount?.client_email
+  ) {
+    throw new Error(`${source} is missing required Firebase service-account fields.`);
   }
 
-  // 2. Local development fallback: read ./config/firebase-service-account.json
+  return serviceAccount;
+};
+
+const parseServiceAccount = (value, source) => {
+  let serviceAccount;
+  try {
+    serviceAccount = JSON.parse(value);
+  } catch {
+    throw new Error(`${source} must contain valid JSON.`);
+  }
+  return validateServiceAccount(serviceAccount, source);
+};
+
+const loadServiceAccount = () => {
+  // Production secrets may be provided as raw JSON or base64-encoded JSON.
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    console.log("🔑 Firebase: loading credentials from FIREBASE_SERVICE_ACCOUNT");
+    return parseServiceAccount(
+      process.env.FIREBASE_SERVICE_ACCOUNT,
+      "FIREBASE_SERVICE_ACCOUNT"
+    );
+  }
+
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
+    console.log("🔑 Firebase: loading credentials from FIREBASE_SERVICE_ACCOUNT_BASE64");
+    try {
+      const decoded = Buffer.from(
+        process.env.FIREBASE_SERVICE_ACCOUNT_BASE64.trim(),
+        "base64"
+      ).toString("utf8");
+      return parseServiceAccount(decoded, "FIREBASE_SERVICE_ACCOUNT_BASE64");
+    } catch (error) {
+      if (error.message.startsWith("FIREBASE_SERVICE_ACCOUNT_BASE64")) throw error;
+      throw new Error("FIREBASE_SERVICE_ACCOUNT_BASE64 must be valid base64-encoded JSON.");
+    }
+  }
+
+  // Local development fallback: read ./config/firebase-service-account.json.
   const relativePath =
     process.env.FIREBASE_SERVICE_ACCOUNT_PATH || "./config/firebase-service-account.json";
   const localPath = path.isAbsolute(relativePath)
@@ -32,16 +62,14 @@ const loadServiceAccount = () => {
 
   if (existsSync(localPath)) {
     console.log(`🔑 Firebase: loading credentials from local file (${localPath})`);
-    const parsed = JSON.parse(readFileSync(localPath, "utf8"));
-
-    if (!parsed?.project_id || !parsed?.private_key || !parsed?.client_email) {
-      throw new Error(`Service account file at ${localPath} is missing required fields.`);
-    }
-    return parsed;
+    return parseServiceAccount(
+      readFileSync(localPath, "utf8"),
+      `Service account file at ${localPath}`
+    );
   }
 
   throw new Error(
-    "Missing Firebase credentials. Set FIREBASE_SERVICE_ACCOUNT_BASE64 in production or place ./config/firebase-service-account.json for local development."
+    "Missing Firebase credentials. Set FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_BASE64 in production, or place ./config/firebase-service-account.json for local development."
   );
 };
 
