@@ -62,9 +62,10 @@ export const aiRag = asyncHandler(async (req, res) => {
         {
           $project: {
             status: {
-              $ifNull: [
-                "$approvalStatus",
-                { $cond: ["$isPublished", "approved", "draft"] },
+              $cond: [
+                "$isCancelled",
+                "cancelled",
+                { $ifNull: ["$approvalStatus", { $cond: ["$isPublished", "approved", "draft"] }] },
               ],
             },
           },
@@ -76,13 +77,13 @@ export const aiRag = asyncHandler(async (req, res) => {
         .populate("venue", "name")
         .sort({ startTime: 1 })
         .limit(5),
-      Event.find({ ...eventScope, approvalStatus: "pending" })
+      Event.find({ ...eventScope, approvalStatus: "pending", isCancelled: { $ne: true } })
         .select("title category startTime approvalStatus")
         .populate("venue", "name")
         .sort({ createdAt: -1 })
         .limit(5),
       tokens.length
-        ? Event.find({ ...eventScope, $or: searchTerms })
+        ? Event.find({ ...eventScope, isCancelled: { $ne: true }, $or: searchTerms })
           .select("title description category startTime isPublished approvalStatus")
           .populate("venue", "name")
           .sort({ startTime: 1 })
@@ -113,6 +114,7 @@ export const aiRag = asyncHandler(async (req, res) => {
       approved: eventCounts.approved || 0,
       drafts: eventCounts.draft || 0,
       rejected: eventCounts.rejected || 0,
+      cancelled: eventCounts.cancelled || 0,
       pendingExamples: pendingEvents,
       upcoming: upcomingEvents,
       matchingQuestion: matchedEvents,
