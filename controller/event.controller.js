@@ -14,6 +14,7 @@ export const createEvent = asyncHandler(async (req, res) => {
     capacity,
     coverImage,
     tags,
+    saveDraft = false,
   } = req.body;
 
   if (new Date(startTime) <= new Date()) {
@@ -26,6 +27,8 @@ export const createEvent = asyncHandler(async (req, res) => {
   const venueExists = await Venue.findById(venue);
   if (!venueExists) throw new ApiError(404, "Venue not found.");
 
+  const isAdmin = req.user.role === "admin";
+  const approvalStatus = saveDraft ? "draft" : isAdmin ? "approved" : "pending";
   const event = await Event.create({
     title,
     description,
@@ -37,7 +40,8 @@ export const createEvent = asyncHandler(async (req, res) => {
     coverImage,
     tags,
     organizer: req.user._id,
-    isPublished: true,
+    isPublished: isAdmin && !saveDraft,
+    approvalStatus,
   });
 
   await event.populate("venue", "name category location");
@@ -155,6 +159,11 @@ export const updateEvent = asyncHandler(async (req, res) => {
   }
 
   Object.assign(event, updates);
+  if (!isAdmin) {
+    event.approvalStatus = "pending";
+    event.isPublished = false;
+    event.reviewNote = null;
+  }
   await event.save();
 
   res.json({ success: true, message: "Event updated.", data: { event } });

@@ -48,6 +48,11 @@ const eventSchema = new mongoose.Schema(
 
     isPublished: { type: Boolean, default: false },
     isCancelled: { type: Boolean, default: false },
+    approvalStatus: {
+      type: String,
+      enum: ["draft", "pending", "approved", "rejected"],
+    },
+    reviewNote: { type: String, trim: true, maxlength: 500, default: null },
 
     group: {
       type: mongoose.Schema.Types.ObjectId,

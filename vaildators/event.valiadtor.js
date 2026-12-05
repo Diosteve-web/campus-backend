@@ -30,6 +30,7 @@ export const createEventSchema = z
     capacity: z.coerce.number().int().positive().nullable().optional(),
     coverImage: z.string().url().nullable().optional(),
     tags: z.array(z.string().trim().max(30)).max(10).optional(),
+    saveDraft: z.boolean().optional().default(false),
   })
   .refine((data) => data.endTime > data.startTime, {
     message: "End time must be after start time.",

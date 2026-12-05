@@ -24,3 +24,11 @@ export const aiDescribeSchema = z.object({
     .default("other"),
   venueName: z.string().trim().max(150).optional(),
 });
+
+export const aiRagSchema = z.object({
+  query: z
+    .string({ required_error: "Ask a question about your CampusOAU dashboard." })
+    .trim()
+    .min(3, "Your question must be at least 3 characters.")
+    .max(500, "Your question is too long."),
+});
