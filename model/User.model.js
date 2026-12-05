@@ -51,6 +51,7 @@ const userSchema = new mongoose.Schema(
       socialHandle: { type: String, trim: true },
       becameOrganizerAt: { type: Date },
     },
+    isOrganizerVerified: { type: Boolean, default: false },
     isBanned: { type: Boolean, default: false },
     fcmTokens: [
       {

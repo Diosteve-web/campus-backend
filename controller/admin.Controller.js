@@ -145,7 +145,7 @@ export const getAdminEvents = asyncHandler(async (req, res) => {
   const [events, total] = await Promise.all([
     Event.find(filter)
       .populate("venue", "name category location")
-      .populate("organizer", "fullname organizerProfile.organizationName isVerified")
+      .populate("organizer", "fullname organizerProfile.organizationName isOrganizerVerified")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),
@@ -180,7 +180,7 @@ export const reviewEvent = asyncHandler(async (req, res) => {
   event.reviewNote = action === "reject" ? note || null : null;
   await event.save();
   await event.populate("venue", "name category location");
-  await event.populate("organizer", "fullname organizerProfile.organizationName isVerified");
+  await event.populate("organizer", "fullname organizerProfile.organizationName isOrganizerVerified");
 
   res.json({
     success: true,
@@ -211,7 +211,7 @@ export const verifyOrganizer = asyncHandler(async (req, res) => {
   const { verified } = verifyOrganizerSchema.parse(req.body);
   const user = await User.findOneAndUpdate(
     { _id: req.params.id, role: "organizer" },
-    { isVerified: verified },
+    { isOrganizerVerified: verified },
     { new: true, runValidators: true }
   ).select("-password -fcmTokens");
   if (!user) throw new ApiError(404, "Organizer not found.");

@@ -125,7 +125,7 @@ export const aiRag = asyncHandler(async (req, res) => {
       User.countDocuments(),
       User.countDocuments({ role: "organizer" }),
       User.find({ role: "organizer" })
-        .select("fullname organizerProfile.organizationName isVerified createdAt")
+        .select("fullname organizerProfile.organizationName isOrganizerVerified createdAt")
         .sort({ createdAt: -1 })
         .limit(5),
     ]);
